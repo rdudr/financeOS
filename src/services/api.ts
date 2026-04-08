@@ -129,4 +129,40 @@ export const financeApi = {
   async getMessages() {
     return initialChatMessages;
   },
+
+  async addFutureExpense(payload: any) {
+    if (hasBackend) {
+      return await request<any>('/future/add', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+    return { futureExpense: { ...payload, id: 'mock', status: 'planned', createdAt: new Date().toISOString() }, evaluation: { monthsToAfford: 3, affordability: 'safe' } };
+  },
+
+  async getFutureExpenses() {
+    if (hasBackend) {
+      return await request<any[]>('/future');
+    }
+    return [];
+  },
+
+  async updateFutureExpense(id: string, payload: any) {
+    if (hasBackend) {
+      return await request<any>(`/future/update/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    }
+    return { ...payload, _id: id };
+  },
+
+  async deleteFutureExpense(id: string) {
+    if (hasBackend) {
+      return await request<any>(`/future/delete/${id}`, {
+        method: 'DELETE',
+      });
+    }
+    return { message: "Mock deleted" };
+  }
 };

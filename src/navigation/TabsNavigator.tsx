@@ -9,12 +9,14 @@ import { AddExpenseScreen } from '../screens/AddExpenseScreen';
 import { TransactionsScreen } from '../screens/TransactionsScreen';
 import { AIInsightsScreen } from '../screens/AIInsightsScreen';
 import { ChatbotScreen } from '../screens/ChatbotScreen';
+import { FuturePlannerScreen } from '../screens/FuturePlannerScreen';
 
 export type AppTabParamList = {
   Dashboard: undefined;
   'Add Expense': undefined;
   Transactions: undefined;
   'AI Insights': undefined;
+  Planner: undefined;
   Chatbot: undefined;
 };
 
@@ -25,6 +27,7 @@ const iconMap = {
   'Add Expense': 'add-circle-outline',
   Transactions: 'receipt-outline',
   'AI Insights': 'analytics-outline',
+  Planner: 'telescope-outline',
   Chatbot: 'chatbubbles-outline',
 } as const;
 
@@ -62,6 +65,7 @@ export function TabsNavigator() {
       <Tab.Screen name="Add Expense" component={AddExpenseScreen} />
       <Tab.Screen name="Transactions" component={TransactionsScreen} />
       <Tab.Screen name="AI Insights" component={AIInsightsScreen} />
+      <Tab.Screen name="Planner" component={FuturePlannerScreen} />
       <Tab.Screen name="Chatbot" component={ChatbotScreen} />
     </Tab.Navigator>
   );

@@ -40,6 +40,12 @@ const computeDecisionMetrics = async (userId) => {
     status: "active"
   });
 
+  const FutureExpense = require("../models/FutureExpense");
+  const plannedExpenses = await FutureExpense.find({
+    user: userId,
+    status: "planned"
+  });
+
   // Calculate Subsets
   const incomeThisMonth = currentMonthTx.filter(t => t.kind === "income").reduce((acc, t) => acc + t.amount, 0) || 3000; // default 3000 mapping
   const expenseThisMonth = currentMonthTx.filter(t => t.kind === "expense").reduce((acc, t) => acc + t.amount, 0);
@@ -123,6 +129,12 @@ const computeDecisionMetrics = async (userId) => {
     const sortedEmis = activeEmis.sort((a,b) => a.totalAmount - b.totalAmount);
     recommendations.push({ type: "emi_strategy", message: `Consider paying off your ${sortedEmis[0].lender} loan entirely next to free up cash flow quickly via the snowball method.`});
   }
+
+  plannedExpenses.forEach(planned => {
+     if (planned.targetDate && dayjs(planned.targetDate).diff(dayjs(), 'month') <= 1) {
+        alerts.push({ type: "imminent_purchase", severity: "medium", message: `Your planned expense '${planned.title}' ($${planned.amount}) is approaching soon. Limit discretional spending.` });
+     }
+  });
 
   return {
     analysis: {

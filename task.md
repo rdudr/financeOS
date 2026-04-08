@@ -1,5 +1,6 @@
-# Phase 6 Tasks
-- `[x]` Design `decision.service.js` isolating mathematics for predictions, averages, and EMI checks seamlessly.
-- `[x]` Implement `GET /api/insights` endpoints parsing standard formats `{ insights, alerts, recommendations }`.
-- `[x]` Register `/api/insights` onto app routers ensuring secure authentication constraints.
-- `[x]` Configure basic EMI prioritization rule-logic alongside static budget bounds.
+# Phase 7 Tasks
+- `[x]` Define `FutureExpense.js` MongoDB schema mapping prioritization and target dates.
+- `[x]` Build `/api/future/*` backend controllers calculating true savings velocities (e.g. `monthsToAfford`).
+- `[x]` Augment `decisionEngine.service.js` to index `planned` states into the financial alert generation system natively.
+- `[x]` Design `FuturePlannerScreen.tsx` frontend tab, maintaining glassmorphic continuity.
+- `[x]` Route API hooks into Expo constraints, extending Tab Navigators appropriately.
