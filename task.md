@@ -1,6 +1,5 @@
-# Phase 5 Tasks
-- `[ ]` Update backend schema (`Transaction.js`) with category tracking and create `MerchantMapping.js`.
-- `[ ]` Overhaul backend write controllers to capture user manual categorizations securely.
-- `[ ]` Build `/api/merchants/predict` similarity predictor endpoint on backend and configure routing.
-- `[ ]` Wire predictions to a debounced effect natively inside frontend `AddExpenseScreen.tsx`.
-- `[ ]` Upgrade `DashboardScreen.tsx` calculations and deploy dynamic overspending `GlassCard` alerts safely.
+# Phase 6 Tasks
+- `[x]` Design `decision.service.js` isolating mathematics for predictions, averages, and EMI checks seamlessly.
+- `[x]` Implement `GET /api/insights` endpoints parsing standard formats `{ insights, alerts, recommendations }`.
+- `[x]` Register `/api/insights` onto app routers ensuring secure authentication constraints.
+- `[x]` Configure basic EMI prioritization rule-logic alongside static budget bounds.
