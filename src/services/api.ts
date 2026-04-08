@@ -96,16 +96,18 @@ export const financeApi = {
   async getInsights() {
     try {
       if (hasBackend) {
-        return await request<{ metrics: InsightMetric[]; trendLabels: string[]; trendValues: number[] }>('/insights');
+        return await request<any>('/insights');
       }
     } catch {
       // fall through
     }
 
     return {
-      metrics: initialInsightMetrics,
-      trendLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-      trendValues: [120, 90, 140, 100, 165, 150, 210],
+      analysis: { totalMonthlySpent: 0, categoryBreakdown: [], wowChangePercentage: 0 },
+      predictions: { projectedEOMSpending: 0, projectedRemainingBalance: 0 },
+      insights: [{ type: "top_category", message: "You spent the most on Mock." }],
+      alerts: [],
+      recommendations: [{ type: "budget_pacing", message: "Connect to backend for deep pacing analytics." }]
     };
   },
 

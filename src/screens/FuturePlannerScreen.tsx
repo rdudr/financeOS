@@ -18,6 +18,7 @@ export const FuturePlannerScreen = () => {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('');
   const [priority, setPriority] = useState('medium');
+  const [lastEval, setLastEval] = useState<{ message: string; risky: boolean } | null>(null);
 
   const fetchItems = async () => {
     try {
@@ -41,6 +42,7 @@ export const FuturePlannerScreen = () => {
   const handleAdd = async () => {
     if (!title || !amount || !category) return;
     setLoading(true);
+    setLastEval(null);
     try {
       const payload = {
         title,
@@ -48,7 +50,17 @@ export const FuturePlannerScreen = () => {
         category,
         priority,
       };
-      await financeApi.addFutureExpense(payload);
+      
+      const response = await financeApi.addFutureExpense(payload);
+      
+      if (response.evaluation) {
+         if (response.evaluation.affordability === 'safe') {
+            setLastEval({ message: `You can afford in ${response.evaluation.monthsToAfford} months`, risky: false });
+         } else {
+            setLastEval({ message: "This will break your budget", risky: true });
+         }
+      }
+
       setTitle('');
       setAmount('');
       setCategory('');
@@ -58,12 +70,6 @@ export const FuturePlannerScreen = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const setStatusColor = (affordability: string) => {
-    if(affordability === 'safe') return theme.colors.accent;
-    if(affordability === 'risky') return theme.colors.warning;
-    return theme.colors.danger;
   };
 
   return (
@@ -109,6 +115,12 @@ export const FuturePlannerScreen = () => {
                 ))}
              </View>
           </View>
+          {lastEval && (
+             <View style={[styles.evalBox, { borderColor: lastEval.risky ? theme.colors.danger : theme.colors.accent }]}>
+                <Ionicons name={lastEval.risky ? "warning" : "checkmark-circle"} size={16} color={lastEval.risky ? theme.colors.danger : theme.colors.accent} />
+                <Text style={[styles.evalText, { color: lastEval.risky ? theme.colors.danger : theme.colors.accent }]}>{lastEval.message}</Text>
+             </View>
+          )}
           <PrimaryButton title="Evaluate Timeline" onPress={handleAdd} loading={loading} style={{ marginTop: 16 }} />
         </GlassCard>
 
@@ -233,5 +245,19 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
     marginTop: 4,
+  },
+  evalBox: {
+    marginTop: 16,
+    padding: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.03)'
+  },
+  evalText: {
+    fontSize: 13,
+    fontWeight: 'bold',
   }
 });

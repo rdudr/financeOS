@@ -1,37 +1,30 @@
 import { useEffect, useState } from 'react';
 import { financeApi } from '../services/api';
-import { InsightMetric } from '../types/finance';
 
 type InsightState = {
-  metrics: InsightMetric[];
-  labels: string[];
-  values: number[];
+  data: any;
   loading: boolean;
   refresh: () => Promise<void>;
 };
 
 export function useInsights(): InsightState {
-  const [metrics, setMetrics] = useState<InsightMetric[]>([]);
-  const [labels, setLabels] = useState<string[]>([]);
-  const [values, setValues] = useState<number[]>([]);
+  const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    const data = await financeApi.getInsights();
-    setMetrics(data.metrics);
-    setLabels(data.trendLabels);
-    setValues(data.trendValues);
+    try {
+      const resp = await financeApi.getInsights();
+      setData(resp);
+    } catch {}
   };
 
   useEffect(() => {
     let mounted = true;
     financeApi
       .getInsights()
-      .then((data) => {
+      .then((resp) => {
         if (mounted) {
-          setMetrics(data.metrics);
-          setLabels(data.trendLabels);
-          setValues(data.trendValues);
+          setData(resp);
         }
       })
       .finally(() => {
@@ -45,5 +38,5 @@ export function useInsights(): InsightState {
     };
   }, []);
 
-  return { metrics, labels, values, loading, refresh: load };
+  return { data, loading, refresh: load };
 }
