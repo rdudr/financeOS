@@ -1,5 +1,5 @@
-# Phase 8 Tasks
-- `[x]` Clear out React mock mappings inside `api.ts` enforcing strict typing for API responses generated in `/api/insights` and `/api/future`.
-- `[x]` Overhaul `AIInsightsScreen.tsx` replacing chart widgets with deterministic cards rendering `alerts`, `recommendations`, and estimated remaining budget limits textually.
-- `[x]` Bind exact logic rendering into `FuturePlannerScreen.tsx` to throw exact status messages calculating active Affordability risks correctly natively on UI state updates.
-- `[x]` Confirm explicit string requests map dynamically onto Native screens.
+# Phase 9 Tasks
+- `[x]` Extract explicit daily filters filtering `dayjs` into `decisionEngine.service.js`.
+- `[x]` Map mathematical `safeDailyLimit` boundary conditions dynamically isolating today's transactions against total remaining bounds iteratively.
+- `[x]` Configure precise string outputs natively generating: `"You can spend ₹X more today"` natively inside the JSON responses.
+- `[x]` Link `useInsights` to `DashboardScreen.tsx` replacing static alert block elements.

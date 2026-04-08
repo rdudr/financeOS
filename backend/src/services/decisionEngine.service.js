@@ -136,6 +136,33 @@ const computeDecisionMetrics = async (userId) => {
      }
   });
 
+  // Phase 9: Daily Status Calculation
+  const startOfToday = now.startOf("day");
+  const expenseToday = currentMonthTx.filter(t => t.kind === "expense" && (dayjs(t.date).isAfter(startOfToday) || dayjs(t.date).isSame(startOfToday))).reduce((acc, t) => acc + t.amount, 0);
+  const monthExpenseExcludingToday = expenseThisMonth - expenseToday;
+  const remainingBudgetForTodayAndFuture = BUDGET - monthExpenseExcludingToday;
+  
+  let safeDailyLimitObj = 0;
+  if (remainingDays > 0 && remainingBudgetForTodayAndFuture > 0) {
+    safeDailyLimitObj = remainingBudgetForTodayAndFuture / remainingDays;
+  }
+
+  let dailyMessage = "";
+  let dailyStatusCat = "under_limit";
+  if (expenseToday <= safeDailyLimitObj) {
+      dailyMessage = `You can spend ₹${(safeDailyLimitObj - expenseToday).toFixed(2)} more today`;
+  } else {
+      dailyMessage = `You exceeded today's limit by ₹${(expenseToday - safeDailyLimitObj).toFixed(2)}`;
+      dailyStatusCat = "exceeded";
+  }
+
+  const dailyStatus = {
+     safeDailyLimit: safeDailyLimitObj,
+     spentToday: expenseToday,
+     status: dailyStatusCat,
+     message: dailyMessage
+  };
+
   return {
     analysis: {
       totalMonthlySpent: expenseThisMonth,
@@ -148,7 +175,8 @@ const computeDecisionMetrics = async (userId) => {
     },
     insights,
     alerts,
-    recommendations
+    recommendations,
+    dailyStatus
   };
 };
 

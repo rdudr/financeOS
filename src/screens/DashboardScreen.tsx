@@ -11,6 +11,7 @@ import { EmptyState } from '../components/EmptyState';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { theme } from '../constants/theme';
 import { useTransactions } from '../context/TransactionsContext';
+import { useInsights } from '../hooks/useInsights';
 import { formatCurrency } from '../utils/format';
 
 const chartWidth = Dimensions.get('window').width - 32;
@@ -18,6 +19,7 @@ const openingBalance = 7800;
 
 export function DashboardScreen() {
   const { transactions, loading, error, reload, refreshing } = useTransactions();
+  const { data: insightsData, loading: insightsLoading } = useInsights();
 
   const summary = useMemo(() => {
     const income = transactions.filter((item) => item.kind === 'income').reduce((sum, item) => sum + item.amount, 0);
@@ -69,32 +71,22 @@ export function DashboardScreen() {
         </View>
       ) : null}
 
-      {summary.expense > 1200 ? (
-        <GlassCard style={{ borderColor: theme.colors.danger, borderWidth: 1, backgroundColor: 'rgba(255, 60, 60, 0.08)' }}>
+      {insightsData?.dailyStatus ? (
+        <GlassCard style={{ borderColor: insightsData.dailyStatus.status === 'exceeded' ? theme.colors.danger : theme.colors.accent, borderWidth: 1, backgroundColor: insightsData.dailyStatus.status === 'exceeded' ? 'rgba(255, 60, 60, 0.08)' : 'rgba(0, 240, 255, 0.05)' }}>
           <View style={styles.alertHeader}>
-            <Ionicons name="alert-circle" size={20} color={theme.colors.danger} />
-            <Text style={{ color: theme.colors.danger, fontWeight: '700', fontSize: 16 }}>Budget Exceeded</Text>
-          </View>
-          <Text style={{ color: theme.colors.text, marginTop: 8, fontSize: 14 }}>
-            You've spent {formatCurrency(summary.expense)} out of your $1,200 monthly budget.
-          </Text>
-          {categoryTotals[0] && (
-            <Text style={{ color: theme.colors.muted, marginTop: 4, fontStyle: 'italic', fontSize: 13 }}>
-              Your heaviest category is <Text style={{ color: theme.colors.accent }}>{categoryTotals[0].category}</Text> at {formatCurrency(categoryTotals[0].amount)}. Consider cutting back here!
+            <Ionicons name={insightsData.dailyStatus.status === 'exceeded' ? "warning" : "checkmark-circle"} size={20} color={insightsData.dailyStatus.status === 'exceeded' ? theme.colors.danger : theme.colors.accent} />
+            <Text style={{ color: insightsData.dailyStatus.status === 'exceeded' ? theme.colors.danger : theme.colors.accent, fontWeight: '700', fontSize: 16 }}>
+               Daily Actionable Target
             </Text>
-          )}
-        </GlassCard>
-      ) : (
-         <GlassCard style={{ borderColor: theme.colors.accent, borderWidth: 1, backgroundColor: 'rgba(0, 240, 255, 0.05)' }}>
-          <View style={styles.alertHeader}>
-            <Ionicons name="checkmark-circle" size={20} color={theme.colors.accent} />
-            <Text style={{ color: theme.colors.accent, fontWeight: '700', fontSize: 16 }}>On Track</Text>
           </View>
           <Text style={{ color: theme.colors.text, marginTop: 8, fontSize: 14 }}>
-            You have {formatCurrency(1200 - summary.expense)} remaining in your monthly budget constraint!
+             {insightsData.dailyStatus.message}
+          </Text>
+          <Text style={{ color: theme.colors.muted, marginTop: 4, fontStyle: 'italic', fontSize: 13 }}>
+            Safe Daily Limit: <Text style={{ color: theme.colors.accent }}>₹{insightsData.dailyStatus.safeDailyLimit.toFixed(2)}</Text>
           </Text>
         </GlassCard>
-      )}
+      ) : null}
 
       <GlassCard>
         <View style={styles.balanceHeader}>
