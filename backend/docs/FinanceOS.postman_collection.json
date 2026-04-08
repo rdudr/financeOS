@@ -1,0 +1,258 @@
+{
+  "info": {
+    "name": "FinanceOS Backend",
+    "_postman_id": "b4a53e2d-8f77-4a9c-9e3a-2e4f6c8f0012",
+    "description": "FinanceOS API collection for auth, transactions, gmail sync and OCR.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "jwt", "value": "" },
+    { "key": "txId", "value": "" },
+    { "key": "ocrConfirmationToken", "value": "" },
+    { "key": "ocrMerchant", "value": "Amazon" },
+    { "key": "ocrAmount", "value": "499.99" },
+    { "key": "ocrDate", "value": "2026-04-08T10:00:00.000Z" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": [ "{{baseUrl}}" ], "path": [ "health" ] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "POST /api/auth/register",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test User\",\n  \"email\": \"test@example.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "auth", "register" ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/auth/login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('jwt', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"secret123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "auth", "login" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Transactions",
+      "item": [
+        {
+          "name": "POST /api/transactions",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"merchant\": \"Amazon\",\n  \"amount\": 499.99,\n  \"date\": \"2026-04-08T10:00:00.000Z\",\n  \"currency\": \"INR\",\n  \"notes\": \"Card payment\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "transactions" ]
+            }
+          }
+        },
+        {
+          "name": "GET /api/transactions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const list = pm.response.json();",
+                  "if (Array.isArray(list) && list.length > 0) {",
+                  "  pm.collectionVariables.set('txId', list[0]._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "transactions" ]
+            }
+          }
+        },
+        {
+          "name": "PATCH /api/transactions/:id",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"notes\": \"Updated note\"\n}" },
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{txId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "transactions", "{{txId}}" ]
+            }
+          }
+        },
+        {
+          "name": "DELETE /api/transactions/:id",
+          "request": {
+            "method": "DELETE",
+            "header": [ { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "url": {
+              "raw": "{{baseUrl}}/api/transactions/{{txId}}",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "transactions", "{{txId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gmail",
+      "item": [
+        {
+          "name": "POST /api/email/gmail/connect",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"accessToken\": \"your_access_token\",\n  \"refreshToken\": \"your_refresh_token\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/email/gmail/connect",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "email", "gmail", "connect" ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/email/gmail/sync",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "url": {
+              "raw": "{{baseUrl}}/api/email/gmail/sync",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "email", "gmail", "sync" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "OCR",
+      "item": [
+        {
+          "name": "POST /api/ocr/parse",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.confirmationToken) {",
+                  "  pm.collectionVariables.set('ocrConfirmationToken', json.confirmationToken);",
+                  "}",
+                  "if (json && json.data) {",
+                  "  pm.collectionVariables.set('ocrMerchant', json.data.merchant || '');",
+                  "  pm.collectionVariables.set('ocrAmount', String(json.data.amount || ''));",
+                  "  pm.collectionVariables.set('ocrDate', json.data.date || '');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Authorization", "value": "Bearer {{jwt}}" } ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "image", "type": "file", "src": "" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ocr/parse",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "ocr", "parse" ]
+            }
+          }
+        },
+        {
+          "name": "POST /api/ocr/confirm",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmationToken\": \"{{ocrConfirmationToken}}\",\n  \"confirmed\": true,\n  \"data\": {\n    \"merchant\": \"{{ocrMerchant}}\",\n    \"amount\": {{ocrAmount}},\n    \"date\": \"{{ocrDate}}\",\n    \"currency\": \"INR\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ocr/confirm",
+              "host": [ "{{baseUrl}}" ],
+              "path": [ "api", "ocr", "confirm" ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

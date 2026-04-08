@@ -1,0 +1,132 @@
+import Constants from 'expo-constants';
+import { initialInsightMetrics, initialTransactions, initialChatMessages } from '../constants/mockData';
+import { ChatMessage, InsightMetric, Transaction } from '../types/finance';
+
+const apiBaseUrl = Constants.expoConfig?.extra?.apiBaseUrl ?? '';
+const hasBackend = apiBaseUrl && !apiBaseUrl.includes('example');
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!hasBackend) {
+    throw new Error('Backend not configured');
+  }
+
+  const response = await fetch(`${apiBaseUrl}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(init?.headers ?? {}),
+    },
+    ...init,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+
+  return (await response.json()) as T;
+}
+
+export const financeApi = {
+  async predictMerchantCategory(merchant: string) {
+    if (hasBackend) {
+      try {
+        return await request<{ category: string; confidence: number }>('/merchants/predict', {
+          method: 'POST',
+          body: JSON.stringify({ merchant }),
+        });
+      } catch (err) {
+        return { category: 'Other', confidence: 0 };
+      }
+    }
+    return { category: 'Other', confidence: 0 };
+  },
+
+  async getDashboard() {
+    try {
+      if (hasBackend) {
+        return await request<{ balance: number; spent: number; budget: number; transactions: Transaction[] }>('/dashboard');
+      }
+    } catch {
+      // fall through to mock data
+    }
+
+    const spent = initialTransactions
+      .filter((item) => item.kind === 'expense')
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    return {
+      balance: 8420.45,
+      spent,
+      budget: 1200,
+      transactions: initialTransactions,
+    };
+  },
+
+  async getTransactions() {
+    if (hasBackend) {
+      return await request<Transaction[]>('/transactions');
+    }
+    return initialTransactions;
+  },
+
+  async createTransaction(payload: Omit<Transaction, 'id'>) {
+    if (hasBackend) {
+      return await request<Transaction>('/transactions', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+
+    return {
+      ...payload,
+      id: `txn-${Date.now()}`,
+    };
+  },
+
+  async confirmReceipt(payload: { confirmationToken: string; confirmed: boolean; data?: any }) {
+    if (hasBackend) {
+      return await request<{ message: string; data: any; result: any }>('/ocr/confirm', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+
+    return { message: 'Mock confirmed', data: payload.data, result: { deduped: false } };
+  },
+
+  async getInsights() {
+    try {
+      if (hasBackend) {
+        return await request<{ metrics: InsightMetric[]; trendLabels: string[]; trendValues: number[] }>('/insights');
+      }
+    } catch {
+      // fall through
+    }
+
+    return {
+      metrics: initialInsightMetrics,
+      trendLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      trendValues: [120, 90, 140, 100, 165, 150, 210],
+    };
+  },
+
+  async sendMessage(message: string) {
+    try {
+      if (hasBackend) {
+        return await request<{ reply: string; messages?: ChatMessage[] }>('/chat', {
+          method: 'POST',
+          body: JSON.stringify({ message }),
+        });
+      }
+    } catch {
+      // fall through
+    }
+
+    return {
+      reply: `Based on your recent behavior, I would cap discretionary spend at 12% this week and move the rest into savings.`,
+    };
+  },
+
+  async getMessages() {
+    return initialChatMessages;
+  },
+};

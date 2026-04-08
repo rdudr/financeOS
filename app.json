@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "FinanceOS",
+    "slug": "financeos",
+    "scheme": "financeos",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "backgroundColor": "#08111f"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.financeos.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "FinanceOS uses Face ID or Touch ID to protect your financial data."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#08111f"
+      }
+    },
+    "extra": {
+      "apiBaseUrl": "https://api.financeos.example"
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
+  }
+}
