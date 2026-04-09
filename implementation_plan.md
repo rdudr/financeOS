@@ -1,32 +1,68 @@
-# App-Wide Glassmorphism Integration Plan
+# FinanceOS Module 1-8 Implementation Plan
 
-This plan aims to propagate the newly established Glassmorphism design system (built in our recent Dashboard refactor) throughout the rest of the FinanceOS application, ensuring a cohesive and premium aesthetic.
+This implementation plan covers the complete rollout of Modules 1 through 8 to transform FinanceOS into a fully proactive, reliable, and frictionless application.
 
 ## User Review Required
+
 > [!IMPORTANT]
-> Please review this implementation plan and provide your approval. This will touch all remaining major screens (`AddExpenseScreen`, `TransactionsScreen`, `AIInsightsScreen`, `ChatbotScreen`). Let me know if you want any specific layout changes on those screens!
+> **Push Notifications Setup:** To fully push to real iOS devices, Apple Developer account certificates will be needed eventually. We will implement `expo-notifications` and test against the Expo Go / Android device simulators for the scope of this project.
+> 
+> **Password-Protected PDFs:** PDF decoding in Node.js natively struggles with password brute-forcing unless we use specific binaries or `pdfjs-dist`. We will implement a structured password-guessing loop (using configurations like PAN, DOB) in pure Node, but recognize PDF parsing might require memory overhead.
 
 ## Proposed Changes
 
-### 1. Theme Consolidation
-- **[MODIFY]** `src/constants/theme.ts`: We will merge our new electric blue/neon green design tokens, border radii, and standardized typography values into the core app theme file. The redundant `src/theme/theme.ts` will be removed to maintain a single source of truth.
+---
 
-### 2. Core Components Upgrade
-We will upgrade the existing foundation components to utilize the strict glassmorphism rules (standardized `expo-blur` intensities and border treatments).
-- **[MODIFY]** `src/components/GlassCard.tsx`: Standardize the blur intensity and border treatments to match our new `Section`/`MenuItem` components.
-- **[MODIFY]** `src/components/ScreenShell.tsx`: Update the base `LinearGradient` palette to match the deeper blacks and charcoal hues of our new design language.
-- **[MODIFY]** `src/components/StatCard.tsx`, `TransactionRow.tsx`, `OcrReviewCard.tsx`, `MessageBubble.tsx`: Align typography, icon styling, and corner radii with the new unified theme.
+### Backend Dependencies
+#### [MODIFY] package.json
+- Add `expo-server-sdk` for sending push notifications.
+- Add `pdf-parse` (or compatible PDF extractor) for PDF document text extraction.
 
-### 3. Screen Replacements
-Apply the updated `GlassCard`, `ScreenShell`, and typography to the core screens, elevating their visual hierarchy without altering the underlying `context` business logic.
-- **[MODIFY]** `src/screens/AddExpenseScreen.tsx`
-- **[MODIFY]** `src/screens/TransactionsScreen.tsx`
-- **[MODIFY]** `src/screens/AIInsightsScreen.tsx`
-- **[MODIFY]** `src/screens/ChatbotScreen.tsx`
+### Core Architecture (Module 1: Notifications)
+#### [NEW] backend/src/models/PushToken.js
+- Mongoose schema tracking `userId` and `token`.
+#### [NEW] backend/src/services/notification.service.js
+- Implements `expo-server-sdk` to dispatch push chunks.
+#### [NEW] backend/src/controllers/notification.controller.js
+- Handles `POST /api/save-token`.
+#### [MODIFY] backend/src/routes/notification.routes.js
+- Registers endpoints.
+#### [MODIFY] frontend/package.json
+- Add `expo-notifications` and `expo-device`.
+#### [NEW] frontend/src/hooks/usePushNotifications.ts
+- Requests system permissions, grabs device token, and sends to backend on app load.
 
-### 4. Navigation Sync
-- **[MODIFY]** `src/navigation/TabsNavigator.tsx`: Update the tab bar background to act as a frosted glass bottom-bar that matches the new deep dark background and accent colors.
+### OCR Share Flow (Module 2)
+#### [MODIFY] frontend/src/screens/AddExpenseScreen.tsx
+- Already primarily built from the UX pass! Will wrap the existing `ImagePicker` outputs to seamlessly direct image paths into the OCR state and confirm pipeline.
+
+### PDF Parsing Engine (Module 3)
+#### [NEW] backend/src/services/pdf.service.js
+- Accept `buffer` plus an array of `passwords` (based on user settings configs). Loop through passwords and try to extract text. Feed raw text into `dedup` and `ocr` fallback pipelines.
+#### [NEW] backend/src/controllers/pdf.controller.js
+- Exposes `POST /api/pdf/upload` using multer.
+
+### Decision Engine & Triggers (Modules 4 & 7 & 8)
+#### [MODIFY] backend/src/services/decisionEngine.service.js
+- Expand `dailyStatus` calculations.
+- Dispatch `notification.service.sendPush` when `status === 'exceeded'`.
+- Dispatch `notification.service.sendPush` when new OCR transactions are confirmed.
+
+### Data Reliability (Module 6)
+#### [MODIFY] backend/src/services/dedupe.service.js
+- Integrate fuzzy matching via `string-similarity` to flag high collision transactions (same date, same absolute amount, string-similarity > 80% on merchant name).
+
+## Open Questions
+
+> [!WARNING]
+> Do you have a preferred method for gathering Bank PDF passwords (e.g. should we securely prompt the user for their CC PDF password in the app and store it encrypted, or just brute force common combos like Date of Birth and PAN)?
 
 ## Verification Plan
-1. **TypeScript Checks**: Execute `npm run typecheck` post-refactor to ensure the theme consolidation didn't break typings.
-2. **Visual Verification**: Rely on structural reviews of `BlurView` layers and `SafeAreaContext` to guarantee layout compatibility across all major devices.
+
+### Automated Tests
+- Run `npm run dev` and test `/api/pdf/upload` using Postman.
+- Monitor console instances for the Push Token handshakes.
+
+### Manual Verification
+- Share/upload an image natively in the app and verify the flow.
+- Add an expense forcing a budget breach and visually confirm the local Expo Notification arrives.

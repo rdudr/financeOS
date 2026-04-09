@@ -1,6 +1,7 @@
 const FutureExpense = require("../models/FutureExpense");
 const Transaction = require("../models/Transaction");
 const dayjs = require("dayjs");
+const { sendPush } = require("../services/notification.service");
 
 const calculateAffordability = async (userId, targetAmount, targetDate) => {
   const currentMonthStart = dayjs().startOf("month");
@@ -41,6 +42,10 @@ const addFutureExpense = async (req, res) => {
     // Evaluate constraints natively
     const evaluation = await calculateAffordability(req.user._id, payload.amount, payload.targetDate);
     
+    if (evaluation.affordability === "risky" || evaluation.affordability === "not possible") {
+      sendPush(req.user._id, "Risky Future Expense", `Your planned expense of ₹${payload.amount} for '${payload.title}' is evaluating as ${evaluation.affordability}!`).catch(e => console.error(e));
+    }
+
     const futureAction = await FutureExpense.create(payload);
     
     res.status(201).json({ futureExpense: futureAction, evaluation });

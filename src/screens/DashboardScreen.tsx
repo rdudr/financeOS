@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useCallback } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, StyleSheet, Text, View } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { Ionicons } from '@expo/vector-icons';
@@ -67,7 +67,7 @@ export function DashboardScreen() {
       {error ? (
         <View style={styles.errorBox}>
           <Ionicons name="warning" size={24} color={theme.colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={styles.errorText}>{error.message}</Text>
         </View>
       ) : null}
 
@@ -85,6 +85,22 @@ export function DashboardScreen() {
           <Text style={{ color: theme.colors.muted, marginTop: 4, fontStyle: 'italic', fontSize: 13 }}>
             Safe Daily Limit: <Text style={{ color: theme.colors.accent }}>₹{insightsData.dailyStatus.safeDailyLimit.toFixed(2)}</Text>
           </Text>
+        </GlassCard>
+      ) : null}
+
+      {insightsData?.alerts?.length > 0 ? (
+        <GlassCard style={{ borderColor: theme.colors.danger, borderWidth: 1, backgroundColor: 'rgba(255, 60, 60, 0.08)' }}>
+          <View style={styles.alertHeader}>
+            <Ionicons name="warning" size={20} color={theme.colors.danger} />
+            <Text style={{ color: theme.colors.danger, fontWeight: '700', fontSize: 16 }}>
+               Risk Alerts
+            </Text>
+          </View>
+          {insightsData.alerts.map((a: any, i: number) => (
+            <Text key={i} style={{ color: theme.colors.text, marginTop: 8, fontSize: 14 }}>
+               • {a.message}
+            </Text>
+          ))}
         </GlassCard>
       ) : null}
 
@@ -151,13 +167,18 @@ export function DashboardScreen() {
 
       <SectionHeader title="Recent activity" subtitle="Latest transactions from your ledger." />
       {summary.recent.length ? (
-        <FlatList
-          data={summary.recent}
-          keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <TransactionRow item={item} />}
-          scrollEnabled={false}
-          ItemSeparatorComponent={() => <View style={{ height: theme.spacing.sm }} />}
-        />
+        <View style={styles.listContainer}>
+          <FlatList
+            data={summary.recent}
+            keyExtractor={useCallback((item: any) => item.id, [])}
+            renderItem={useCallback(({ item }: any) => <TransactionRow item={item} />, [])}
+            scrollEnabled={false}
+            ItemSeparatorComponent={useCallback(() => <View style={{ height: theme.spacing.sm }} />, [])}
+            windowSize={5}
+            maxToRenderPerBatch={10}
+            removeClippedSubviews={true}
+          />
+        </View>
       ) : (
         <EmptyState title="No recent transactions" subtitle="Add an expense to populate the feed." />
       )}
@@ -166,6 +187,9 @@ export function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
+  listContainer: {
+    minHeight: 200,
+  },
   centerContainer: {
     flex: 1,
     justifyContent: 'center',

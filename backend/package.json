@@ -17,6 +17,7 @@
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.20",
     "dotenv": "^17.4.1",
+    "expo-server-sdk": "^6.1.0",
     "express": "^5.2.1",
     "express-validator": "^7.3.2",
     "googleapis": "^171.4.0",
@@ -25,6 +26,7 @@
     "mongoose": "^9.4.1",
     "morgan": "^1.10.1",
     "multer": "^2.1.1",
+    "pdf-parse": "^2.4.5",
     "string-similarity": "^4.0.4",
     "tesseract.js": "^7.0.0"
   },

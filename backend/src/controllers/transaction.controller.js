@@ -1,6 +1,8 @@
 const Transaction = require("../models/Transaction");
 const { encryptText, decryptText } = require("../utils/crypto");
 const { dedupeInsertOrMerge } = require("../services/dedupe.service");
+const { sendPush } = require("../services/notification.service");
+const { computeDecisionMetrics } = require("../services/decisionEngine.service");
 
 const addTransaction = async (req, res) => {
   const payload = { ...req.body, source: req.body.source || ["manual"] };
@@ -8,6 +10,22 @@ const addTransaction = async (req, res) => {
   delete payload.notes;
 
   const result = await dedupeInsertOrMerge({ userId: req.user._id, payload });
+  
+  // Async background triggers
+  (async () => {
+    try {
+      if (!result.deduped) {
+        await sendPush(req.user._id, "Manual Entry Added", `Successfully saved ₹${payload.amount} for ${payload.merchant || payload.category}`);
+      }
+      const engine = await computeDecisionMetrics(req.user._id);
+      if (engine.dailyStatus.status === "exceeded") {
+        await sendPush(req.user._id, "Daily Limit Exceeded", engine.dailyStatus.message);
+      }
+    } catch (err) {
+      console.log("Analytics/Push trigger failed", err);
+    }
+  })();
+
   return res.status(result.deduped ? 200 : 201).json(result);
 };
 

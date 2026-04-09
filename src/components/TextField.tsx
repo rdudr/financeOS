@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { theme } from '../constants/theme';
 
@@ -6,18 +6,19 @@ type TextFieldProps = TextInputProps & {
   label: string;
 };
 
-export function TextField({ label, style, ...props }: TextFieldProps) {
+export const TextField = forwardRef<TextInput, TextFieldProps>(({ label, style, ...props }, ref) => {
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
+        ref={ref}
         placeholderTextColor="rgba(244, 247, 251, 0.45)"
         style={[styles.input, style]}
         {...props}
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrapper: {

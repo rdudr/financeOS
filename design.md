@@ -1,24 +1,24 @@
-# Design Specification: FinanceOS Dashboard UI 
+# FinanceOS System Design
 
-## Architecture 
-*   **Pattern**: Modern React Native Component Architecture 
-*   **Folder Structure**: 
-    *   `/src/theme/theme.ts`: Centralized design system tokens (colors, typography, spacing). 
-    *   `/src/components/Sidebar.tsx`: Collapsible/Icon-based side navigation.
-    *   `/src/components/Header.tsx`: Screen head containing titles and user profile/actions.
-    *   `/src/components/SearchBar.tsx`: Glassmorphism input field for fast lookups.
-    *   `/src/components/Section.tsx`: Reusable layout component for grouping items.
-    *   `/src/components/MenuItem.tsx`: An individual, interactive list item with hover/press states.
-    *   `/src/screens/Dashboard.tsx`: Main dashboard screen integrating all components together.
+## Architecture Evolution
+This document outlines the architectural enhancements introduced by the 8 modules:
 
-## Visual Design & Aesthetics
-*   **Theme**: Modern Dark Theme.
-*   **Glassmorphism**: Utilize `expo-blur` and gradients for translucent cards, search bars, and the sidebar to create depth over a dark, textured or gradient background.
-*   **Colors**: Deep blacks (`#0A0A0A`), sleek charcoal (`#1A1A1A`), accented with vibrant finance-themed colors (e.g., Neon Green or Electric Blue) for highlights.
-*   **Typography**: Clean, sans-serif fonts using `react-native` defaults or custom fonts if provided. Emphasize weight contrast for readability.
-*   **Border Radius & Shadows**: Consistent `borderRadius` (`12px` - `16px`) and subtle drop shadows or borders to define component boundaries in dark mode.
+### 1. Push Notification System (Event-Driven)
+The backend uses `expo-server-sdk`. Rather than heavy sockets or polling, notifications are handled asynchronously natively:
+- **Client Side:** `expo-notifications` hooks tie into iOS/Android native notification gateways.
+- **Backend Flow:** Trigger points (`POST /api/save-token`, `decisionEngine`) fire lightweight asynchronous promises wrapped loosely into try-catches. PushTokens are stored inside MongoDB alongside `userId`.
 
-## Performance Considerations
-*   **React.memo**: Wrap stateless, presentation-only components (e.g., `MenuItem`, `Section`, `Header`) in `React.memo` to prevent unnecessary re-renders.
-*   **FlatList**: Utilize `FlatList` with `keyExtractor` when rendering arrays of items in sections, ensuring optimal memory usage for longer lists.
-*   **StyleSheet**: Statically define styles using `StyleSheet.create` for native bridge performance.
+### 2. PDF Parsing Module (Memory Constraints)
+PDF parsers hold the entire document in memory. To combat huge spikes:
+- `multer` will enforce a strict `4MB` limit on PDF uploads.
+- Password combination cracking logic loops synchronously prior to text translation to avoid out-of-memory thread blocking.
+- After raw `string` extraction, the string is shipped cleanly into the existing OCR deductive models since credit card pdf structures vary wildly by bank pattern.
+
+### 3. Fuzzy Match Dedup Engine
+Using the `string-similarity` algorithm (Sorensen-Dice coefficient) the backend identifies potential merchant naming variances (e.g., "UBER RIDES" vs "Uber BV").
+- Transactions triggering an 80%+ match simultaneously matching exact integer costs and dates bounding 24hrs are rejected locally.
+
+### 4. Decision Engine Refactoring
+The decision logic operates mathematically inline.
+- `Safe Daily Limit` = `Remaining Monthly Budget` / `Days Remaining in Month (calculated dynamically using DayJS)`
+- Hard outputs sent cleanly down to the context layer so the frontend UI doesn't have to derive heavy math equations, speeding up JavaScript thread render cycles on older physical Android devices.

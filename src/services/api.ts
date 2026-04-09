@@ -166,5 +166,42 @@ export const financeApi = {
       });
     }
     return { message: "Mock deleted" };
+  },
+
+  async savePushToken(payload: { token: string; deviceType: string }) {
+    if (hasBackend) {
+      return await request<{ message: string }>('/notifications/save-token', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+    return { message: 'Mock token saved' };
+  },
+
+  async uploadPdf(fileUri: string, passwords?: string) {
+    if (hasBackend) {
+      const formData = new FormData();
+      formData.append('pdf', {
+        uri: fileUri,
+        type: 'application/pdf',
+        name: 'statement.pdf'
+      } as any);
+      if (passwords) {
+         formData.append('passwords', passwords);
+      }
+
+      const response = await fetch(`${apiBaseUrl}/pdf/upload`, {
+        method: 'POST',
+        headers: {
+           // Let fetch set boundary for multipart/form-data naturally natively
+        },
+        body: formData,
+      });
+      if (!response.ok) {
+         throw new Error('Failed to upload PDF');
+      }
+      return await response.json();
+    }
+    return { data: { merchant: 'Mock Bank PDF', amount: 450, date: new Date().toISOString(), currency: 'INR' }, confirmationToken: 'mock-pdf', isDuplicate: false };
   }
 };

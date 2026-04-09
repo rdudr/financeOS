@@ -1150,44 +1150,187 @@ export function DashboardScreen() {
 
 ## Correctness Properties
 
-### Universal Quantification Statements
+*A property is a characteristic or behavior that should hold true across all valid executions of a system-essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
 
-1. **Loading State Consistency**
-   - ∀ operations: LoadingState.isLoading = true ⟹ LoadingState.operation ≠ null
-   - ∀ operations: LoadingState.isLoading = false ⟹ LoadingState.operation = null
-   - ∀ progress: LoadingState.progress ∈ [0, 100] ∨ LoadingState.progress = undefined
+### Property 1: OCR Loading Indicator Timing
 
-2. **Error State Validity**
-   - ∀ errors: ErrorState.hasError = true ⟹ ErrorState.error ≠ null
-   - ∀ errors: ErrorState.hasError = false ⟹ ErrorState.error = null
-   - ∀ errors: ErrorState.retryable = true ⟹ retry button is displayed
+*For any* receipt image upload, the loading indicator should appear within 100ms of the upload action being triggered.
 
-3. **OCR Flow State Machine**
-   - ∀ stages: stage ∈ {'idle', 'uploading', 'scanning', 'reviewing', 'confirming', 'complete'}
-   - ∀ transitions: stage can only progress forward or reset to 'idle'
-   - ∀ reviewing: stage = 'reviewing' ⟹ parsedData ≠ null
-   - ∀ scanning: stage = 'scanning' ⟹ imageUri ≠ null
+**Validates: Requirement 1.1**
 
-4. **Dashboard Refresh Invariants**
-   - ∀ transactions: addTransaction(t) ⟹ eventually reload() is called
-   - ∀ refreshes: refreshing = true ⟹ eventually refreshing = false
-   - ∀ optimistic updates: failure ⟹ state is rolled back
+### Property 2: OCR Loading State Message
 
-5. **Input Focus Invariants**
-   - ∀ screens: first input receives focus within 300ms of mount
-   - ∀ inputs: Enter key navigates to next input OR submits form
-   - ∀ navigation: focus order is deterministic and sequential
+*For any* OCR operation in progress, the loading indicator should display the contextual message "Scanning receipt...".
 
-6. **Performance Guarantees**
-   - ∀ renders: useMemo dependencies unchanged ⟹ cached value returned
-   - ∀ components: React.memo props unchanged ⟹ no re-render
-   - ∀ lists: FlatList renders only visible items + windowSize buffer
+**Validates: Requirement 1.2**
 
-7. **Error Recovery**
-   - ∀ retryable errors: retry button is displayed
-   - ∀ retries: exponential backoff is applied
-   - ∀ failures: user receives clear error message
-   - ∀ network errors: offline state is detected and communicated
+### Property 3: OCR Success State Transition
+
+*For any* successful OCR completion, the loading indicator should be hidden and the parsed data should be displayed.
+
+**Validates: Requirement 1.3**
+
+### Property 4: OCR Failure State Transition
+
+*For any* OCR processing failure, the loading indicator should be hidden and an error message should be displayed.
+
+**Validates: Requirement 1.4**
+
+### Property 5: Parsed Data Completeness
+
+*For any* completed OCR operation, all parsed data fields (amount, merchant, date) should be present in the displayed output.
+
+**Validates: Requirement 2.1**
+
+### Property 6: Confidence Visual Distinction
+
+*For any* parsed data field, fields with different confidence levels should have visually distinct styling.
+
+**Validates: Requirement 2.2**
+
+### Property 7: Error Field Highlighting
+
+*For any* parsed data containing validation errors, the problematic fields should be visually highlighted.
+
+**Validates: Requirement 2.3**
+
+### Property 8: Review Section Separation
+
+*For any* OCR flow state, the loading indicator and the parsed data review section should never be displayed simultaneously.
+
+**Validates: Requirement 2.4**
+
+### Property 9: Confirmation Button Presence
+
+*For any* parsed data display state, a "Confirm" button should be present and enabled.
+
+**Validates: Requirement 3.1**
+
+### Property 10: Field Editability
+
+*For any* parsed data field displayed in the review state, the field should accept user input and update its value.
+
+**Validates: Requirement 3.2**
+
+### Property 11: Immediate Field Updates
+
+*For any* edit to a parsed data field, the field value should update synchronously without requiring additional user action.
+
+**Validates: Requirement 3.3**
+
+### Property 12: Confirmation Flow Completion
+
+*For any* parsed data confirmation action, the transaction should be saved and the UI should transition to the success state.
+
+**Validates: Requirement 3.4**
+
+### Property 13: Success Message Duration
+
+*For any* successful transaction save, the success message should remain visible for at least 2 seconds.
+
+**Validates: Requirement 4.1**
+
+### Property 14: Error Message Presence
+
+*For any* OCR processing failure, an error message explaining the failure should be displayed to the user.
+
+**Validates: Requirement 4.2**
+
+### Property 15: Amount Field Autofocus Timing
+
+*For any* Transaction Form screen mount, the amount input field should receive focus within 300ms.
+
+**Validates: Requirement 5.1**
+
+### Property 16: Numeric Keyboard Display
+
+*For any* amount field focus event, the numeric keyboard should be displayed.
+
+**Validates: Requirement 5.2**
+
+### Property 17: Autofocus Consistency
+
+*For any* navigation path to the Transaction Form screen, the autofocus behavior should apply consistently.
+
+**Validates: Requirement 5.3**
+
+### Property 18: Sequential Field Navigation
+
+*For any* input field in the Transaction Form (except the last), pressing Enter should focus the next field in sequence.
+
+**Validates: Requirements 6.1, 6.2**
+
+### Property 19: Form Submission from Last Field
+
+*For any* Enter key press on the last input field, the form should be submitted.
+
+**Validates: Requirement 6.3**
+
+### Property 20: Return Key Labels
+
+*For any* input field in the Transaction Form, the keyboard return key label should indicate the next action (next/done).
+
+**Validates: Requirement 6.4**
+
+### Property 21: Category Auto-fill from History
+
+*For any* merchant name entered that exists in the merchant history, the category field should be auto-filled with the most frequently used category for that merchant.
+
+**Validates: Requirements 7.1, 7.2**
+
+### Property 22: Category Override Persistence
+
+*For any* auto-filled category that is manually changed by the user, the system should accept and persist the override.
+
+**Validates: Requirement 7.3**
+
+### Property 23: Unknown Merchant Default
+
+*For any* merchant name that does not exist in the merchant history, the category field should remain empty.
+
+**Validates: Requirement 7.4**
+
+### Property 24: Dashboard Auto-reload Trigger
+
+*For any* successfully saved transaction, the dashboard should automatically fetch fresh data from the backend.
+
+**Validates: Requirements 8.1, 8.2**
+
+### Property 25: Summary Calculation Update
+
+*For any* dashboard data refresh, all summary calculations (balance, income, expense totals) should be recalculated based on the fresh data.
+
+**Validates: Requirement 8.3**
+
+### Property 26: New Transaction Visibility
+
+*For any* completed auto-refresh, the newly added transaction should appear in the recent transactions list.
+
+**Validates: Requirement 8.4**
+
+### Property 27: Dashboard Render Performance
+
+*For any* dashboard initial render, the render should complete within 500ms.
+
+**Validates: Requirement 9.1**
+
+### Property 28: List Virtualization
+
+*For any* transaction list display, only the visible items plus a buffer should be rendered in the DOM.
+
+**Validates: Requirement 9.2**
+
+### Property 29: Calculation Memoization
+
+*For any* dashboard re-render where transaction data hasn't changed, summary calculations should return cached values without recomputation.
+
+**Validates: Requirement 9.3**
+
+### Property 30: Selective Component Updates
+
+*For any* dashboard re-render, only components whose props have changed should re-render.
+
+**Validates: Requirement 9.4**
 
 
 ## Error Handling

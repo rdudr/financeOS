@@ -6,8 +6,11 @@ import { NavigationContainer, DarkTheme as NavigationDarkTheme } from '@react-na
 import { AuthProvider } from './src/context/AuthContext';
 import { TransactionsProvider } from './src/context/TransactionsContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { usePushNotifications } from './src/hooks/usePushNotifications';
 
 export default function App() {
+  usePushNotifications();
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

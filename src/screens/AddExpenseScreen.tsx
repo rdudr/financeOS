@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useMemo, useState, useRef } from 'react';
+import { Alert, Image, ScrollView, StyleSheet, View, TextInput } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { ScreenShell } from '../components/ScreenShell';
 import { GlassCard } from '../components/GlassCard';
 import { SectionHeader } from '../components/SectionHeader';
@@ -8,6 +9,7 @@ import { PrimaryButton } from '../components/PrimaryButton';
 import { TextField } from '../components/TextField';
 import { CategoryChip } from '../components/CategoryChip';
 import { OcrReviewCard } from '../components/OcrReviewCard';
+import { LoadingOverlay } from '../components/LoadingOverlay';
 import { theme } from '../constants/theme';
 import { categories } from '../constants/mockData';
 import { useTransactions } from '../context/TransactionsContext';
@@ -32,7 +34,11 @@ function toIsoFromDateInput(value: string) {
 const defaultCategory = 'Food';
 
 export function AddExpenseScreen() {
-  const { addTransaction, reload } = useTransactions();
+  const { addTransaction, merchantHistory, reload } = useTransactions();
+  const amountRef = useRef<TextInput>(null);
+  const merchantRef = useRef<TextInput>(null);
+  const dateRef = useRef<TextInput>(null);
+  const noteRef = useRef<TextInput>(null);
   const [amount, setAmount] = useState('');
   const [merchant, setMerchant] = useState('');
   const [note, setNote] = useState('');
@@ -41,6 +47,7 @@ export function AddExpenseScreen() {
   const [receiptUri, setReceiptUri] = useState<string | null>(null);
   const [ocrResult, setOcrResult] = useState<(ParsedReceipt & { confirmationToken?: string; originalData?: any }) | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [loadingState, setLoadingState] = useState({ visible: false, message: '', progress: 0 });
   const [saving, setSaving] = useState(false);
 
   const parsedAmount = useMemo(() => Number(amount), [amount]);
@@ -60,29 +67,45 @@ export function AddExpenseScreen() {
   };
 
   React.useEffect(() => {
+    const timer = setTimeout(() => {
+      amountRef.current?.focus();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, []);
+
+  React.useEffect(() => {
     if (!merchant || merchant.length < 3) return;
-    const timeoutId = setTimeout(async () => {
-      try {
-        const { financeApi } = require('../services/api');
-        const pred = await financeApi.predictMerchantCategory(merchant);
-        if (pred.confidence > 0.6 && categories.includes(pred.category as any)) {
-          setCategory(pred.category as TransactionCategory);
-        }
-      } catch (err) {}
-    }, 600);
-    return () => clearTimeout(timeoutId);
-  }, [merchant]);
+    const defaultCat = merchantHistory?.[merchant.trim().toLowerCase()];
+    if (defaultCat) {
+      setCategory(defaultCat);
+    }
+  }, [merchant, merchantHistory]);
 
   const scanReceipt = async (imageUri: string) => {
     setScanning(true);
+    setLoadingState({ visible: true, message: 'Uploading image...', progress: 10 });
+    
     try {
+      const progressInterval = setInterval(() => {
+        setLoadingState(prev => ({ ...prev, message: 'Processing receipt...', progress: Math.min(prev.progress + 25, 80) }));
+      }, 600);
+
       const result = await extractReceiptTransaction(imageUri);
-      setOcrResult(result);
-      applyDetectedData(result);
+      
+      clearInterval(progressInterval);
+      setLoadingState({ visible: true, message: 'Validating data...', progress: 100 });
+      
+      setTimeout(() => {
+        setLoadingState({ visible: false, message: '', progress: 0 });
+        setOcrResult(result);
+        applyDetectedData(result);
+        setScanning(false);
+      }, 500);
+      
     } catch {
-      Alert.alert('OCR failed', 'FinanceOS could not read the screenshot. You can still fill the fields manually.');
-    } finally {
+      setLoadingState({ visible: false, message: '', progress: 0 });
       setScanning(false);
+      Alert.alert('OCR failed', 'FinanceOS could not read the screenshot. You can still fill the fields manually.');
     }
   };
 
@@ -104,6 +127,36 @@ export function AddExpenseScreen() {
       setReceiptUri(imageUri);
       setOcrResult(null);
       await scanReceipt(imageUri);
+    }
+  };
+
+  const pickPdf = async () => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: 'application/pdf',
+      });
+      if (result.canceled) return;
+      
+      const fileUri = result.assets[0].uri;
+      setScanning(true);
+      setLoadingState({ visible: true, message: 'Parsing Bank PDF...', progress: 40 });
+      
+      const { financeApi } = require('../services/api');
+      const response = await financeApi.uploadPdf(fileUri, "1234,password");
+      
+      setLoadingState({ visible: true, message: 'Validating data...', progress: 100 });
+      
+      setTimeout(() => {
+        setLoadingState({ visible: false, message: '', progress: 0 });
+        setOcrResult({ ...response.data, confirmationToken: response.confirmationToken });
+        applyDetectedData(response.data);
+        setScanning(false);
+      }, 500);
+      
+    } catch (e: any) {
+      setLoadingState({ visible: false, message: '', progress: 0 });
+      setScanning(false);
+      Alert.alert('PDF parser failed', e.message || 'Ensure the document is a valid bank statement PDF.');
     }
   };
 
@@ -175,13 +228,39 @@ export function AddExpenseScreen() {
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <GlassCard>
-          <TextField label="Amount" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" placeholder="0.00" />
+          <TextField 
+            ref={amountRef}
+            label="Amount" 
+            value={amount} 
+            onChangeText={setAmount} 
+            keyboardType="decimal-pad" 
+            placeholder="0.00" 
+            returnKeyType="next"
+            onSubmitEditing={() => merchantRef.current?.focus()}
+          />
           <View style={{ height: theme.spacing.md }} />
-          <TextField label="Merchant" value={merchant} onChangeText={setMerchant} placeholder="Merchant or vendor" />
+          <TextField 
+            ref={merchantRef}
+            label="Merchant" 
+            value={merchant} 
+            onChangeText={setMerchant} 
+            placeholder="Merchant or vendor" 
+            returnKeyType="next"
+            onSubmitEditing={() => dateRef.current?.focus()}
+          />
           <View style={{ height: theme.spacing.md }} />
-          <TextField label="Date" value={dateValue} onChangeText={setDateValue} placeholder="YYYY-MM-DD" />
+          <TextField 
+            ref={dateRef}
+            label="Date" 
+            value={dateValue} 
+            onChangeText={setDateValue} 
+            placeholder="YYYY-MM-DD" 
+            returnKeyType="next"
+            onSubmitEditing={() => noteRef.current?.focus()}
+          />
           <View style={{ height: theme.spacing.md }} />
           <TextField
+            ref={noteRef}
             label="Note"
             value={note}
             onChangeText={setNote}
@@ -189,6 +268,8 @@ export function AddExpenseScreen() {
             multiline
             numberOfLines={3}
             style={styles.multiline}
+            returnKeyType="done"
+            onSubmitEditing={submit}
           />
         </GlassCard>
 
@@ -202,14 +283,23 @@ export function AddExpenseScreen() {
         </GlassCard>
 
         <GlassCard>
-          <SectionHeader title="Receipt screenshot" subtitle="Upload an image so the backend can extract details later." />
-          <PrimaryButton title={receiptUri ? 'Replace screenshot' : 'Upload screenshot'} onPress={pickReceipt} loading={scanning} />
+          <SectionHeader title="Receipt or Statement" subtitle="Upload an image or Bank PDF so the backend can extract details later." />
+          <View style={styles.actionRow}>
+            <View style={{ flex: 1 }}>
+              <PrimaryButton title={receiptUri ? 'Replace screen' : 'Upload image'} onPress={pickReceipt} loading={scanning} />
+            </View>
+            <View style={{ width: 10 }} />
+            <View style={{ flex: 1 }}>
+              <PrimaryButton title="Upload Bank PDF" onPress={pickPdf} loading={scanning} />
+            </View>
+          </View>
           {receiptUri ? <Image source={{ uri: receiptUri }} style={styles.preview} /> : null}
           {ocrResult ? <OcrReviewCard data={ocrResult} onUse={confirmDetectedData} onClear={clearDetectedData} /> : null}
         </GlassCard>
 
         <PrimaryButton title="Save Expense" onPress={submit} loading={saving} />
       </ScrollView>
+      <LoadingOverlay visible={loadingState.visible} message={loadingState.message} progress={loadingState.progress} />
     </ScreenShell>
   );
 }
@@ -228,6 +318,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   preview: {
     width: '100%',

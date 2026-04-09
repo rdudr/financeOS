@@ -6,6 +6,8 @@ const {
   getTokenValidation,
   markTokenUsed
 } = require("../services/confirmationToken.service");
+const { sendPush } = require("../services/notification.service");
+const { computeDecisionMetrics } = require("../services/decisionEngine.service");
 
 const parseReceipt = async (req, res) => {
   if (!req.file) return res.status(400).json({ message: "Image is required" });
@@ -81,6 +83,19 @@ const confirmReceiptTransaction = async (req, res) => {
     payload
   });
   markTokenUsed(confirmationToken);
+
+  // Background Triggers
+  (async () => {
+    try {
+      await sendPush(req.user._id, "Receipt Digested", `Successfully extracted and confirmed ₹${payload.amount} at ${payload.merchant}`);
+      const metrics = await computeDecisionMetrics(req.user._id);
+      if (metrics.dailyStatus.status === "exceeded") {
+        await sendPush(req.user._id, "Daily Limit Overshoot", metrics.dailyStatus.message);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  })();
 
   return res.status(mergeResult.deduped ? 200 : 201).json({
     message: "Transaction processed",

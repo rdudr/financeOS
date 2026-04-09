@@ -13,12 +13,20 @@ type OcrReviewCardProps = {
 };
 
 export function OcrReviewCard({ data, onUse, onClear }: OcrReviewCardProps) {
+  const confidencePercent = Math.round(data.confidence * 100);
+  const isHighConfidence = confidencePercent >= 80;
+  const isLowConfidence = confidencePercent < 60;
+  
+  const badgeColor = isHighConfidence ? theme.colors.success : isLowConfidence ? theme.colors.warning : theme.colors.accent;
+  
   return (
     <GlassCard>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>Detected data</Text>
-          <Text style={styles.badge}>{Math.round(data.confidence * 100)}% match</Text>
+          <Text style={[styles.badge, { color: badgeColor, backgroundColor: badgeColor + '20' }]}>
+            {confidencePercent}% match
+          </Text>
         </View>
         <Text style={styles.subtitle}>Review the parsed receipt before saving it to the ledger.</Text>
       </View>
@@ -26,24 +34,32 @@ export function OcrReviewCard({ data, onUse, onClear }: OcrReviewCardProps) {
       <View style={styles.grid}>
         <View style={styles.row}>
           <Text style={styles.label}>Amount</Text>
-          <Text style={styles.value}>{data.amount != null ? formatCurrency(data.amount) : 'Not found'}</Text>
+          <Text style={[styles.value, data.amount == null && styles.errorValue]}>
+            {data.amount != null ? formatCurrency(data.amount) : 'Not found (Required)'}
+          </Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Merchant</Text>
-          <Text style={styles.value}>{data.merchant}</Text>
+          <Text style={[styles.value, !data.merchant && styles.errorValue]}>
+            {data.merchant || 'Not found (Required)'}
+          </Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Date</Text>
-          <Text style={styles.value}>{data.date ? formatDate(data.date) : 'Not found'}</Text>
+          <Text style={[styles.value, !data.date && styles.warningValue]}>
+            {data.date ? formatDate(data.date) : 'Not found'}
+          </Text>
         </View>
         <View style={styles.row}>
           <Text style={styles.label}>Category</Text>
-          <Text style={styles.value}>{data.category}</Text>
+          <Text style={[styles.value, data.category === 'Other' && styles.warningValue]}>
+            {data.category}
+          </Text>
         </View>
       </View>
 
       <View style={styles.actions}>
-        <PrimaryButton title="Use detected data" onPress={onUse} />
+        <PrimaryButton title="Confirm & Use Data" onPress={onUse} />
         <Text style={styles.clear} onPress={onClear}>
           Clear detection
         </Text>
@@ -68,13 +84,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   badge: {
-    color: theme.colors.accent,
     fontSize: 12,
     fontWeight: '800',
-    backgroundColor: theme.colors.cardGlow,
     borderRadius: 999,
     paddingHorizontal: 10,
     paddingVertical: 5,
+    overflow: 'hidden',
   },
   subtitle: {
     color: theme.colors.muted,
@@ -83,6 +98,8 @@ const styles = StyleSheet.create({
   },
   grid: {
     gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
   },
   row: {
     flexDirection: 'row',
@@ -103,12 +120,20 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: 'right',
   },
+  errorValue: {
+    color: theme.colors.danger,
+  },
+  warningValue: {
+    color: theme.colors.warning,
+  },
   actions: {
     gap: theme.spacing.sm,
   },
   clear: {
     color: theme.colors.muted,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '500',
+    marginTop: theme.spacing.xs,
   },
 });
